@@ -25,6 +25,18 @@ Andreas awakens alone in a pitch-black chamber, disoriented and clutching a flas
 
 ---
 
+### Screenshots
+
+![Encounter with El Silbón](./assets/screenshots/silbon-encounter.png)
+
+| Volumetric flashlight exploration | El Silbón jumpscare art |
+| :---: | :---: |
+| ![Volumetric flashlight exploration](./assets/screenshots/exploration-flashlight.jpg) | ![El Silbón jumpscare art](./assets/screenshots/jumpscare-art.jpg) |
+| **Security Keypad minigame** | **Fuse Box wiring minigame** |
+| ![Security Keypad minigame](./assets/screenshots/minigame-keypad.png) | ![Fuse Box wiring minigame](./assets/screenshots/minigame-fusebox.png) |
+
+---
+
 ### 🎮 Core Gameplay Mechanics
 
 1. **The Folklore Whistle Paradox:**
@@ -150,6 +162,18 @@ The codebase is engineered with strict modularity, clean separation of concerns,
 Mientras viaja de noche por una solitaria carretera nacional, el vehículo de un paramédico fuera de servicio llamado **Andreas** sufre una repentina avería mecánica. Al divisar una tenue luz parpadeando en la espesura del bosque, se adentra buscando auxilio. Al aproximarse a una cabaña aislada, un desgarrador grito femenino lo alerta; sin dudarlo, irrumpe para socorrerla, pero al cruzar el umbral recibe un golpe seco en la cabeza y cae inconsciente.
 
 Andreas despierta solo en una habitación en penumbra total, desorientado y con una linterna con batería precaria. Pronto descubre que la cabaña es el dominio de **El Silbón**, el legendario espectro errante del folclore llanero. Para escapar con vida, Andreas deberá explorar la cabaña interconectada, resolver acertijos mecánicos y electrónicos, forzar barricadas, esconderse en las sombras y evadir a un cazador implacable guiado por el sonido y la intuición.
+
+---
+
+### Capturas de pantalla
+
+![Encuentro con El Silbón](./assets/screenshots/silbon-encounter.png)
+
+| Exploración con linterna volumétrica | Arte de susto (El Silbón) |
+| :---: | :---: |
+| ![Exploración con linterna volumétrica](./assets/screenshots/exploration-flashlight.jpg) | ![Arte de susto de El Silbón](./assets/screenshots/jumpscare-art.jpg) |
+| **Minijuego: Teclado de seguridad** | **Minijuego: Caja de fusibles** |
+| ![Minijuego Teclado de seguridad](./assets/screenshots/minigame-keypad.png) | ![Minijuego Caja de fusibles](./assets/screenshots/minigame-fusebox.png) |
 
 ---
 
