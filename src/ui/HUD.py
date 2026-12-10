@@ -6,15 +6,21 @@ import math
 import pygame
 
 import settings
-from src.i18n import t
+from src.i18n import t, get_room_display_name
+from src.ui.RoomBanner import RoomBanner
 
 
 class HUD:
     def __init__(self) -> None:
         self.pulse_timer = 0.0
+        self.room_banner = RoomBanner()
+
+    def show_room_banner(self, room) -> None:
+        self.room_banner.show(get_room_display_name(room))
 
     def update(self, dt: float) -> None:
         self.pulse_timer += dt
+        self.room_banner.update(dt)
 
     def render(self, surface: pygame.Surface, player, audio_manager, prompt_text: str = "") -> None:
         # 1. Flashlight Battery Gauge (Top-Left)
@@ -82,6 +88,15 @@ class HUD:
         stamina_x = 12
         stamina_y = settings.VIRTUAL_HEIGHT - 22
 
+        is_exhausted = getattr(player, "is_exhausted", False)
+        if is_exhausted:
+            pulse = int(165 + 85 * math.sin(self.pulse_timer * 10.0))
+            stamina_col = (pulse, 35, 35)
+            stamina_text = f"{t('hud_exhausted')} ({int(player.stamina)}%)"
+        else:
+            stamina_col = settings.COLOR_GOLD
+            stamina_text = f"{t('hud_stamina')}: {int(player.stamina)}%"
+
         pygame.draw.rect(surface, (40, 40, 40), (stamina_x, stamina_y, stamina_w, stamina_h), border_radius=2)
         pygame.draw.rect(surface, (200, 200, 200), (stamina_x, stamina_y, stamina_w, stamina_h), width=1, border_radius=2)
         stamina_pct = max(0.0, min(1.0, player.stamina / 100.0))
@@ -89,16 +104,22 @@ class HUD:
         if stamina_fill_w > 0:
             pygame.draw.rect(
                 surface,
-                settings.COLOR_GOLD,
+                stamina_col,
                 (stamina_x + 2, stamina_y + 2, stamina_fill_w, stamina_h - 4),
             )
 
         stamina_label = settings.FONTS["small"].render(
-            f"{t('hud_stamina')}: {int(player.stamina)}%",
+            stamina_text,
             True,
-            settings.COLOR_GOLD,
+            stamina_col,
         )
         surface.blit(stamina_label, (stamina_x + stamina_w + 8, stamina_y - 1))
+
+        # Subtle minimap shortcut hint (Down-Right)
+        map_hint = settings.FONTS.get("hud", settings.FONTS["small"]).render(
+            t("hud_map_hint"), True, (155, 148, 132)
+        )
+        surface.blit(map_hint, map_hint.get_rect(right=settings.VIRTUAL_WIDTH - 12, bottom=settings.VIRTUAL_HEIGHT - 10))
 
         # 4. Contextual interaction prompt at bottom center
         if prompt_text:
@@ -109,5 +130,8 @@ class HUD:
             pygame.draw.rect(surface, (150, 130, 75), padded_rect, width=1, border_radius=4)
             surface.blit(p_surf, bg_rect)
 
-        # 5. Character thoughts & NPC dialogue banner (rendered on top of lighting)
+        # 5. Dark Souls-style room entry banner
+        self.room_banner.render(surface)
+
+        # 6. Character thoughts & NPC dialogue banner (rendered on top of lighting)
         player.render_thought(surface, prompt_active=bool(prompt_text))

@@ -7,7 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Unreleased
 
 ### Added
-### Added
+- **Interactive Two-Floor Cabin Blueprint Minimap (`src/states/game/MapState.py`, `src/states/game/PlayState.py`, `src/ui/HUD.py`, `settings.py`, `src/i18n.py`)**:
+  - Bound `M` (`toggle_map`) to open an accessible blueprint map showing both Planta Baja / Ground Floor and Piso Superior / Upper Floor with arrow/WASD floor switching.
+  - Uses fog-of-war discovery (`visited_rooms` + `???` for unexplored rooms), highlights Andreas's current room and proportional pulsing marker, reflects live locked/barred door states in red, reveals the secret passage only after discovery, displays `[M] Mapa` hint on the HUD, and adds `M` to the Controls modal (`StartState`, `PauseState`).
+- **Dark Souls-Style Room Entry Banner (`src/ui/RoomBanner.py`, `src/ui/HUD.py`, `src/states/game/PlayState.py`, `src/i18n.py`)**:
+  - Displays a bilingual centered room-name banner with a soft dark vignette and expanding antique-gold divider whenever entering a room (`0.65s` fade-in, `1.60s` hold, `0.85s` fade-out), pre-caching the strip surface on entry for 60 FPS performance.
+- **El Silbón Distant Sprint-Approach Event (`src/states/entity/monster/MonsterSprintApproachState.py`, `src/systems/DirectorAI.py`, `src/systems/AudioManager.py`, `src/entities/Monster.py`)**:
+  - When El Silbón remains calm and far (`>= 550px`) for an extended time (`>= 25s`), `DirectorAI` periodically rolls a rare chance (`22%` every `8s`, with a `45s` cooldown) to trigger `sprint_approach`, causing El Silbón to run (`145 px/s`) along a passable BFS route toward the player's room before knocking on arrival.
+  - Extended `AudioManager` so El Silbón's running footsteps (`run_sound`) are audibly heard across nearby rooms up to `850px` with full 2D stereo doorway panning as he closes in.
+- **Anti-Stall Escalation in Closet Breath-Control Minigame (`src/minigames/BreathControlMinigame.py`, `src/states/game/PlayState.py`)**:
+  - Escalates difficulty exponentially over `180s` (3 minutes): narrows the safe zone (`61.6px` down to `20.0px`), increases ball velocity (`1.0x` to `1.90x`) and directional jukes, speeds up panic buildup, reduces recovery, and introduces passive suffocation creep past `165s` so stalling indefinitely past ~3 minutes is impossible (`hide_fatigue` persists across quick re-entries and decays outside hiding spots).
+  - Adds progressive visual & audio feedback: shifts the safe zone bar from green to amber to crimson red (along with panel border tinting and fatigue shake) while exponentially raising hidden breathing volume (`0.25` up to `0.67`).
+- **Objectives Notebook Word-Wrapping Fix (`src/states/game/ObjectiveState.py`)**:
+  - Added automatic word-wrapping and vertical bounds clipping for both the active mission header and checklist items in ES/EN so long objective descriptions always fit cleanly inside the notebook panel.
+- **Stamina Exhaustion Penalty (`src/entities/Player.py`, `src/entities/Monster.py`, `src/states/entity/monster/MonsterStalkingState.py`, `src/ui/HUD.py`, `src/states/game/PlayState.py`, `settings.py`)**:
+  - Draining stamina to `0` triggers a `5.0s` exhaustion state (`Exhausted` / `Agotado` pulsing crimson HUD bar) that blocks sprinting, plays heavy panting audio on dedicated channel `15` (`player_exhausted_breath`), periodically emits noise alerts (`450px` radius) to El Silbón, and increases Andreas's sight (`+100px`) and proximity awareness (`145px`) radii while exhausted.
 - **In-Game Pause Instructions Modal (`src/states/game/PauseState.py`, `src/i18n.py`)**:
   - Added an accessible "Controles e Instrucciones" option to the Pause Menu ('P' key), allowing players to review control bindings mid-game without having to quit to the main menu.
   - Displays the complete control modal (movement, flashlight, sprint, interactions, throwing, objectives, pause, fullscreen, exit) and dismisses on ENTER, ESC, interact, or P.

@@ -27,7 +27,54 @@ STRINGS: Dict[str, Dict[str, str]] = {
         # HUD and Status
         "hud_battery": "Batería",
         "hud_stamina": "Estamina",
+        "hud_exhausted": "Agotado",
+        "hud_map_hint": "[M] Mapa",
         "hud_none": "Ninguno",
+
+        # Map Modal
+        "map_title": "MAPA DE LA CABAÑA",
+        "map_floor_lower": "Planta Baja",
+        "map_floor_upper": "Piso Superior",
+        "map_here": "(Aquí)",
+        "map_unknown": "???",
+        "map_exit": "SALIDA",
+        "map_stairs_up": "▲ Piso Sup.",
+        "map_stairs_down": "▼ Planta Baja",
+        "map_legend_you": "Tú",
+        "map_legend_locked": "Bloqueado",
+        "map_controls": "[←/→] Cambiar piso   |   [M / ESC] Cerrar",
+
+        # Localized Room Names
+        "room_FirstRoom": "Habitación Sombría",
+        "room_UpperHallway": "Pasillo Superior",
+        "room_lower_hallway": "Pasillo Inferior",
+        "room_kitchen": "Cocina Abandonada",
+        "room_dining_room": "Comedor Principal",
+        "room_living_room": "Sala Principal",
+        "room_storage_room": "Almacén Oscuro",
+        "room_master_bedroom": "Dormitorio Principal",
+        "room_bathroom": "Baño Abandonado",
+        "room_study_room": "Estudio Privado",
+        "room_secret_passage": "Pasadizo Oculto",
+        "room_bathroom_hallway": "Pasillo de Servicio",
+        "room_bedroom": "Dormitorio Sombrío",
+        "room_hallway": "Pasillo Principal",
+
+        # Compact Map Labels
+        "map_room_FirstRoom": "Habitación\nSombría",
+        "map_room_UpperHallway": "Pasillo\nSuperior",
+        "map_room_lower_hallway": "Pasillo Inferior",
+        "map_room_kitchen": "Cocina",
+        "map_room_dining_room": "Comedor",
+        "map_room_living_room": "Sala\nPrincipal",
+        "map_room_storage_room": "Almacén",
+        "map_room_master_bedroom": "Dormitorio\nPrincipal",
+        "map_room_bathroom": "Baño",
+        "map_room_study_room": "Estudio",
+        "map_room_secret_passage": "Pasadizo",
+        "map_room_bathroom_hallway": "Pasillo de Servicio",
+        "map_room_bedroom": "Dormitorio\nSombrío",
+        "map_room_hallway": "Pasillo\nPrincipal",
         
         # Items
         "item_battery": "Batería",
@@ -113,6 +160,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "inst_interact": "E : Interactuar / Esconderse / Abrir",
         "inst_throw": "Q / Espacio : Lanzar objeto en mano (75% Stun, 25% Furia)",
         "inst_objectives": "TAB : Libreta de Objetivos",
+        "inst_map": "M : Mapa de la Cabaña",
         "inst_pause": "P / ESC : Pausa",
         "inst_fullscreen": "F11 / Alt+Enter : Pantalla Completa",
         "inst_exit": "ESC cuando estas en el juego y aceptas la confirmacion",
@@ -133,6 +181,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "thought_monster_stunned": "¡Le di! Debo correr antes de que se recupere.",
         "thought_monster_enraged": "¡Maldición! ¡Se enfureció, es demasiado rápido!",
         "thought_stairs_blocked": "Las escaleras hacia la planta baja están bloqueadas por ahora...",
+        "thought_exhausted": "*Jadeo*... No puedo más... ¡me va a escuchar!",
         
         # Objective Log
         "obj_title": "OBJETIVOS DE SUPERVIVENCIA",
@@ -220,7 +269,54 @@ STRINGS: Dict[str, Dict[str, str]] = {
         # HUD and Status
         "hud_battery": "Battery",
         "hud_stamina": "Stamina",
+        "hud_exhausted": "Exhausted",
+        "hud_map_hint": "[M] Map",
         "hud_none": "None",
+
+        # Map Modal
+        "map_title": "CABIN MAP",
+        "map_floor_lower": "Ground Floor",
+        "map_floor_upper": "Upper Floor",
+        "map_here": "(Here)",
+        "map_unknown": "???",
+        "map_exit": "EXIT",
+        "map_stairs_up": "▲ Upstairs",
+        "map_stairs_down": "▼ Downstairs",
+        "map_legend_you": "You",
+        "map_legend_locked": "Locked",
+        "map_controls": "[←/→] Switch floor   |   [M / ESC] Close",
+
+        # Localized Room Names
+        "room_FirstRoom": "Dim Bedroom",
+        "room_UpperHallway": "Upper Hallway",
+        "room_lower_hallway": "Lower Hallway",
+        "room_kitchen": "Abandoned Kitchen",
+        "room_dining_room": "Main Dining Room",
+        "room_living_room": "Main Living Room",
+        "room_storage_room": "Dark Storage Room",
+        "room_master_bedroom": "Master Bedroom",
+        "room_bathroom": "Abandoned Bathroom",
+        "room_study_room": "Private Study",
+        "room_secret_passage": "Secret Passage",
+        "room_bathroom_hallway": "Service Corridor",
+        "room_bedroom": "Dim Bedroom",
+        "room_hallway": "Main Hallway",
+
+        # Compact Map Labels
+        "map_room_FirstRoom": "Dim\nBedroom",
+        "map_room_UpperHallway": "Upper\nHallway",
+        "map_room_lower_hallway": "Lower Hallway",
+        "map_room_kitchen": "Kitchen",
+        "map_room_dining_room": "Dining Room",
+        "map_room_living_room": "Living\nRoom",
+        "map_room_storage_room": "Storage",
+        "map_room_master_bedroom": "Master\nBedroom",
+        "map_room_bathroom": "Bathroom",
+        "map_room_study_room": "Study",
+        "map_room_secret_passage": "Passage",
+        "map_room_bathroom_hallway": "Service Corridor",
+        "map_room_bedroom": "Dim\nBedroom",
+        "map_room_hallway": "Main\nHallway",
         
         # Items
         "item_battery": "Battery",
@@ -306,6 +402,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "inst_interact": "E : Interact / Hide / Open Door",
         "inst_throw": "Q / Space : Throw equipped item (75% Stun, 25% Enrage)",
         "inst_objectives": "TAB : Objectives Log",
+        "inst_map": "M : Cabin Map",
         "inst_pause": "P / ESC : Pause",
         "inst_fullscreen": "F11 / Alt+Enter : Toggle Fullscreen",
         "inst_exit": "ESC when you're in the game, then you confirm with yes",
@@ -325,6 +422,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "thought_monster_stunned": "Direct hit! I must run before he recovers.",
         "thought_monster_enraged": "Damn it! He's enraged, he's moving way too fast!",
         "thought_stairs_blocked": "The stairs down to the ground floor are blocked for now...",
+        "thought_exhausted": "*Gasp*... Out of breath... he's going to hear me!",
         
         # Objective Log
         "obj_title": "SURVIVAL OBJECTIVES",
@@ -412,3 +510,13 @@ def t(key: str, **kwargs: Any) -> str:
         except Exception:
             return text
     return text
+
+
+def get_room_display_name(room) -> str:
+    if not room:
+        return ""
+    key = f"room_{room.name}"
+    lang = get_language()
+    if key in STRINGS.get(lang, {}):
+        return STRINGS[lang][key]
+    return getattr(room, "display_name", room.name)

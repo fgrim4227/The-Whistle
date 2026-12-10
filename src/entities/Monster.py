@@ -28,6 +28,7 @@ from src.states.entity.monster.MonsterMovingToDoorState import MonsterMovingToDo
 from src.states.entity.monster.MonsterPatrolState import MonsterPatrolState
 from src.states.entity.monster.MonsterStunnedState import MonsterStunnedState
 from src.states.entity.monster.MonsterStalkingState import MonsterStalkingState
+from src.states.entity.monster.MonsterSprintApproachState import MonsterSprintApproachState
 from src.systems import Pathfinding
 
 
@@ -91,6 +92,7 @@ class Monster(BaseEntity):
             "stunned": lambda sm: MonsterStunnedState(self, sm),
             "stalking": lambda sm: MonsterStalkingState(self, sm),
             "breathing": lambda sm: MonsterBreathingState(self, sm),
+            "sprint_approach": lambda sm: MonsterSprintApproachState(self, sm),
         })
         self.ai_state = "patrol"
         self.state_machine.change(self.ai_state)
@@ -119,7 +121,7 @@ class Monster(BaseEntity):
         footsteps, which happen several times a second, would keep
         calling the monster off a chase it had already earned.
         """
-        if self.ai_state in ("stunned", "berserk", "knocking", "chase", "stalking", "catching"):
+        if self.ai_state in ("stunned", "berserk", "knocking", "chase", "stalking", "catching", "sprint_approach"):
             return
 
         if radius < 1000.0 and math.hypot(noise_x - self.x, noise_y - self.y) > radius:
@@ -177,10 +179,15 @@ class Monster(BaseEntity):
         self.distance_to_player = math.hypot(px - mx, py - my)
 
         view_distance = 210.0 if player.flashlight_on else 85.0
+        proximity = PROXIMITY_AWARENESS
+        if getattr(player, "is_exhausted", False):
+            view_distance += settings.EXHAUSTED_DETECTION_BONUS
+            proximity = max(proximity, 145.0)
+
         if self.distance_to_player > view_distance:
             return False
 
-        if self.distance_to_player > PROXIMITY_AWARENESS:
+        if self.distance_to_player > proximity:
             facing_x, facing_y = self.get_facing()
             towards_x = (px - mx) / self.distance_to_player
             towards_y = (py - my) / self.distance_to_player
@@ -261,7 +268,7 @@ class Monster(BaseEntity):
         else:
             self.direction = "down" if ny > 0 else "up"
 
-        action_prefix = "run" if self.ai_state in ("chase", "berserk") else "walk"
+        action_prefix = "run" if self.ai_state in ("chase", "berserk", "sprint_approach") else "walk"
         self.change_animation(f"{action_prefix}-{self.direction}")
 
         # A body that already overlaps something solid has every direction

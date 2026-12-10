@@ -7,7 +7,7 @@ from gale.input_handler import InputData
 
 import settings
 from src.i18n import t
-from typing import Callable, Optional
+from typing import Callable, List, Optional
 from gale.state import BaseState
 
 
@@ -30,6 +30,28 @@ class ObjectiveState(BaseState):
         if input_id in ("objectives", "quit", "pause", "enter", "interact"):
             self.state_machine.pop()
 
+    @staticmethod
+    def _wrap_text(
+        text: str,
+        font: pygame.font.Font,
+        max_width: int,
+        subsequent_indent: str = "",
+    ) -> List[str]:
+        words = text.split(" ")
+        lines: List[str] = []
+        current = ""
+        for word in words:
+            candidate = word if not current else f"{current} {word}"
+            if font.size(candidate)[0] <= max_width:
+                current = candidate
+            else:
+                if current:
+                    lines.append(current)
+                current = f"{subsequent_indent}{word}" if lines else word
+        if current:
+            lines.append(current)
+        return lines
+
     def render(self, surface: pygame.Surface) -> None:
         # Semi-transparent dark background overlay
         overlay = pygame.Surface((settings.VIRTUAL_WIDTH, settings.VIRTUAL_HEIGHT), flags=pygame.SRCALPHA)
@@ -37,15 +59,18 @@ class ObjectiveState(BaseState):
         surface.blit(overlay, (0, 0))
 
         # Antique paper / survivor notebook sheet
-        book_rect = pygame.Rect(50, 25, settings.VIRTUAL_WIDTH - 100, settings.VIRTUAL_HEIGHT - 50)
+        book_rect = pygame.Rect(34, 16, settings.VIRTUAL_WIDTH - 68, settings.VIRTUAL_HEIGHT - 32)
         pygame.draw.rect(surface, (230, 220, 195), book_rect, border_radius=6)
         pygame.draw.rect(surface, (100, 70, 40), book_rect, width=3, border_radius=6)
 
+        margin_x = 18
+        max_text_w = book_rect.width - margin_x * 2
+
         # Title
         title = settings.FONTS["medium"].render(t("obj_title"), True, (50, 30, 15))
-        surface.blit(title, (book_rect.centerx - title.get_width() // 2, book_rect.top + 14))
+        surface.blit(title, (book_rect.centerx - title.get_width() // 2, book_rect.top + 11))
 
-        pygame.draw.line(surface, (150, 120, 90), (book_rect.left + 20, book_rect.top + 38), (book_rect.right - 20, book_rect.top + 38), 2)
+        pygame.draw.line(surface, (150, 120, 90), (book_rect.left + 16, book_rect.top + 34), (book_rect.right - 16, book_rect.top + 34), 2)
 
         # Stage progression list: (key, is_done, is_unlocked)
         p = self.objectives_progress
@@ -69,18 +94,25 @@ class ObjectiveState(BaseState):
             if all(done for _, done, _ in milestones):
                 current_obj_key = "obj_escape_forest"
 
-        # 1. Primary Active Mission Banner
+        # 1. Primary Active Mission Banner (word-wrapped within notebook bounds)
         cur_header = settings.FONTS["small"].render(t("obj_current_task"), True, (120, 50, 20))
-        surface.blit(cur_header, (book_rect.left + 25, book_rect.top + 46))
+        surface.blit(cur_header, (book_rect.left + margin_x, book_rect.top + 42))
 
-        cur_text = "▶ " + t(current_obj_key)
-        cur_surf = settings.FONTS["medium"].render(cur_text, True, (160, 20, 10))
-        surface.blit(cur_surf, (book_rect.left + 25, book_rect.top + 64))
+        mission_font = settings.FONTS["small"]
+        mission_lines = self._wrap_text("▶ " + t(current_obj_key), mission_font, max_text_w, subsequent_indent="  ")
+        cur_y = book_rect.top + 57
+        for m_line in mission_lines:
+            cur_surf = mission_font.render(m_line, True, (160, 20, 10))
+            surface.blit(cur_surf, (book_rect.left + margin_x, cur_y))
+            cur_y += cur_surf.get_height() + 1
 
-        pygame.draw.line(surface, (180, 160, 130), (book_rect.left + 20, book_rect.top + 92), (book_rect.right - 20, book_rect.top + 92), 1)
+        divider_y = cur_y + 5
+        pygame.draw.line(surface, (180, 160, 130), (book_rect.left + 16, divider_y), (book_rect.right - 16, divider_y), 1)
 
-        # 2. Checklist of discovered steps
-        y_pos = book_rect.top + 102
+        # 2. Checklist of discovered steps (wrapped & clipped cleanly inside frame)
+        item_font = settings.FONTS.get("hud", settings.FONTS["small"])
+        y_pos = divider_y + 7
+        max_y = book_rect.bottom - 22
         visible_count = 0
         for key, done, unlocked in milestones:
             if not unlocked and not done and key != current_obj_key:
@@ -96,12 +128,22 @@ class ObjectiveState(BaseState):
                 color = (90, 85, 80)
                 prefix = "[ ] "
 
-            line_surf = settings.FONTS["small"].render(prefix + t(key), True, color)
-            surface.blit(line_surf, (book_rect.left + 25, y_pos))
-            y_pos += 22
+            wrapped = self._wrap_text(prefix + t(key), item_font, max_text_w, subsequent_indent="    ")
+            line_step = item_font.get_height() + 1
+            block_h = len(wrapped) * line_step + 4
+            if y_pos + block_h > max_y:
+                break
+
+            for w_line in wrapped:
+                line_surf = item_font.render(w_line, True, color)
+                surface.blit(line_surf, (book_rect.left + margin_x, y_pos))
+                y_pos += line_step
+            y_pos += 4
+
             visible_count += 1
             if visible_count >= 5:
                 break
 
-        close_hint = settings.FONTS["small"].render(t("obj_close"), True, (110, 90, 70))
-        surface.blit(close_hint, (book_rect.centerx - close_hint.get_width() // 2, book_rect.bottom - 20))
+        hint_font = settings.FONTS.get("hud", settings.FONTS["small"])
+        close_hint = hint_font.render(t("obj_close"), True, (110, 90, 70))
+        surface.blit(close_hint, (book_rect.centerx - close_hint.get_width() // 2, book_rect.bottom - 18))

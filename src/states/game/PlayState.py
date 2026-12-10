@@ -15,6 +15,7 @@ from src.i18n import t
 from gale.state import BaseState
 from src.states.game.PauseState import PauseState
 from src.states.game.ObjectiveState import ObjectiveState
+from src.states.game.MapState import MapState
 from src.states.game.GameOverState import GameOverState
 from src.states.game.ConfirmationState import ConfirmationState
 from gale.timer import Timer
@@ -81,6 +82,8 @@ class PlayState(BaseState):
         self._darkness_tween = None
         self._current_room_name: Optional[str] = None
         self._discord_timer: float = 0.0
+        self.hide_fatigue: float = 0.0
+        self.visited_rooms: set = set()
 
     def enter(self, *args, **kwargs) -> None:
         self.player.clear_held()
@@ -89,6 +92,9 @@ class PlayState(BaseState):
         self.lighting.darkness_alpha = self.lighting.base_ambient_alpha
         self._darkness_tween = None
         self._current_room_name = self.house.current_room.name if self.house.current_room else None
+        if self.house.current_room:
+            self.visited_rooms.add(self.house.current_room.name)
+            self.hud.show_room_banner(self.house.current_room)
         # Start atmospheric cabin ambient background music
         self.audio.start_ambient()
         room_display = self.house.current_room.display_name if self.house.current_room else "Cabaña"
@@ -105,6 +111,7 @@ class PlayState(BaseState):
         settings.stop_channel("silbon_breath")
         settings.stop_channel("player_run")
         settings.stop_channel("player_hidden_breath")
+        settings.stop_channel("player_exhausted_breath")
 
     def on_input(self, input_id: str, input_data: InputData) -> None:
         if self.active_minigame and self.active_minigame.is_active:
@@ -124,6 +131,18 @@ class PlayState(BaseState):
             elif input_id == "objectives":
                 self.player.clear_movement()
                 self.state_machine.push(ObjectiveState(self.state_machine, self.objectives_progress, on_close=self.player.sync_movement_keys))
+                return
+            elif input_id == "toggle_map":
+                self.player.clear_movement()
+                self.state_machine.push(
+                    MapState(
+                        self.state_machine,
+                        self.house,
+                        self.player,
+                        self.visited_rooms,
+                        on_close=self.player.sync_movement_keys,
+                    )
+                )
                 return
 
         self.player.command_bindings.dispatch(self.player, input_id, input_data)
@@ -209,7 +228,12 @@ class PlayState(BaseState):
 
         if self._current_room_name is not None and self._current_room_name != room.name:
             self.projectiles.clear()
+            self.visited_rooms.add(room.name)
+            self.hud.show_room_banner(room)
         self._current_room_name = room.name
+
+        if not self.player.is_hidden:
+            self.hide_fatigue = max(0.0, self.hide_fatigue - 2.0 * dt)
 
         obstacles = room.get_obstacles()
 
@@ -257,6 +281,20 @@ class PlayState(BaseState):
                     # Walking footsteps: 20% chance within 200 px
                     if random.random() < 0.35:
                         self.monster.hear_noise(px, py, radius=200.0)
+
+        # Heavy panting after draining stamina makes Andreas noisier & easier to find
+        if self.player.exhausted_breath_emitted:
+            self.player.exhausted_breath_emitted = False
+            if not self.player.is_hidden:
+                px, py = self.player.get_center()
+                if monster_in_same_room:
+                    self.monster.hear_noise(px, py, radius=settings.EXHAUSTED_NOISE_RADIUS)
+                else:
+                    dist_to_monster = self.house.get_real_distance(
+                        room.name, (px, py), self.monster.current_room_name, self.monster.get_center()
+                    )
+                    if dist_to_monster < 380.0:
+                        self.monster.director_room_hint = room.name
 
         if self.player.interact_requested:
             self.player.interact_requested = False
@@ -414,6 +452,7 @@ class PlayState(BaseState):
         settings.stop_channel("silbon_footsteps")
         settings.stop_channel("player_run")
         settings.stop_channel("player_hidden_breath")
+        settings.stop_channel("player_exhausted_breath")
         settings.stop_channel("minigame")
         self.audio.current_footstep_sound = None
         self.state_machine.push(GameOverState(self.state_machine))

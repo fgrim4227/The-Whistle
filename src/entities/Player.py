@@ -59,6 +59,9 @@ class Player(BaseEntity):
         self.actually_moved = False
         self.step_timer = 0.0
         self.footstep_taken = False
+        self.exhausted_timer: float = 0.0
+        self.exhausted_noise_timer: float = 0.0
+        self.exhausted_breath_emitted: bool = False
 
         # Movement intent, updated by MOVE_*/STOP_MOVE_* commands and
         # resolved into actual movement by update_movement() every frame.
@@ -131,12 +134,17 @@ class Player(BaseEntity):
         self.selected_item_index = 0
 
     @property
+    def is_exhausted(self) -> bool:
+        return self.exhausted_timer > 0.0
+
+    @property
     def is_sprinting(self) -> bool:
         return (
             self.is_running
             and self.stamina > 0.0
             and self.is_moving
             and not self.is_hidden
+            and not self.is_exhausted
         )
 
     @property
@@ -226,6 +234,7 @@ class Player(BaseEntity):
         self.flashlight_on = False
         self.change_state("hiding")
         settings.stop_channel("player_run")
+        settings.stop_channel("player_exhausted_breath")
 
     def exit_hide(self) -> None:
         self.is_hidden = False
@@ -349,8 +358,22 @@ class Player(BaseEntity):
         # Only drains when actively running and moving forward.
         if self.is_actually_running:
             self.stamina = max(0.0, self.stamina - settings.STAMINA_DRAIN_RATE * dt)
-        elif not self.is_running or not self.is_moving:
+            if self.stamina <= 0.0 and not self.is_exhausted:
+                self.exhausted_timer = settings.STAMINA_EXHAUSTION_DURATION
+                self.exhausted_noise_timer = 0.0
+                self.exhausted_breath_emitted = True
+                self.set_thought("thought_exhausted", duration=3.0)
+        elif self.is_exhausted or not self.is_running or not self.is_moving:
             self.stamina = min(100.0, self.stamina + settings.STAMINA_RECHARGE_RATE * dt)
+
+        # Stamina exhaustion cooldown & audible panting pulses
+        if self.exhausted_timer > 0.0:
+            self.exhausted_timer = max(0.0, self.exhausted_timer - dt)
+            if not self.is_hidden:
+                self.exhausted_noise_timer += dt
+                if self.exhausted_noise_timer >= settings.EXHAUSTED_NOISE_INTERVAL:
+                    self.exhausted_noise_timer = 0.0
+                    self.exhausted_breath_emitted = True
 
         # Player running audio management:
         ch = settings.AUDIO_CHANNELS.get("player_run")
@@ -360,6 +383,18 @@ class Player(BaseEntity):
         else:
             if ch and ch.get_busy():
                 settings.stop_channel("player_run")
+
+        # Player exhausted heavy breathing audio management:
+        ch_exh = settings.AUDIO_CHANNELS.get("player_exhausted_breath")
+        if self.is_exhausted and not self.is_hidden:
+            if ch_exh and not ch_exh.get_busy():
+                vol = settings.PLAYER_EXHAUSTED_BREATH_VOLUME
+                ch_started = settings.play_sound("hidden_breathing", loops=-1, volume=vol, channel_name="player_exhausted_breath")
+                if ch_started:
+                    ch_started.set_volume(vol)
+        else:
+            if ch_exh and ch_exh.get_busy():
+                settings.stop_channel("player_exhausted_breath")
 
         # Thought display timer
         if self.thought_timer > 0.0:

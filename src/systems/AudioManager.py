@@ -168,15 +168,23 @@ class AudioManager:
         # Footstep & running sounds for El Silbón with stereo panning
         ch_steps = settings.AUDIO_CHANNELS.get("silbon_footsteps")
         if ch_steps:
-            should_play_steps = (
+            should_play_same_room = (
                 monster_in_same_room
                 and monster_is_moving
                 and monster_ai_state not in ("stunned", "knocking")
                 and dist < 260.0
             )
-            if should_play_steps:
-                target_sound = "run_sound" if monster_ai_state in ("chase", "berserk") else "walk_sound"
-                step_vol = max(0.3, (1.0 - min(1.0, dist / 500)) * 0.85)
+            should_play_sprint_approach = (
+                monster_ai_state == "sprint_approach"
+                and monster_is_moving
+                and dist < 850.0
+            )
+            if should_play_same_room or should_play_sprint_approach:
+                target_sound = "run_sound" if monster_ai_state in ("chase", "berserk", "sprint_approach") else "walk_sound"
+                if monster_in_same_room:
+                    step_vol = max(0.3, (1.0 - min(1.0, dist / 500)) * 0.85)
+                else:
+                    step_vol = max(0.14, min(0.85, (1.0 - min(1.0, dist / 900.0)) * 0.90))
                 step_l, step_r = self.calculate_stereo_volumes(step_vol, self.current_sound_dx)
 
                 if self.current_footstep_sound != target_sound or not ch_steps.get_busy():

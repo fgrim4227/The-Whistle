@@ -6,9 +6,10 @@ which act solely based on what they have legitimately perceived. This is a
 reference to the AI in Alien Isolation
 """
 
+from collections import deque
 import math
 import random
-from typing import Optional
+from typing import List, Optional
 
 
 # How long the monster has to have been wandering with nothing happening
@@ -36,16 +37,35 @@ NOISE_RADIUS = 30000.0
 # quiet in another room.
 CALM_STATES = ("patrol", "moving_to_door")
 
+# Distant sprint-approach event tuning: keeps tension alive when El Silbón
+# lingers far away without happening constantly.
+FAR_DISTANCE_THRESHOLD = 550.0
+FAR_TIME_MIN = 25.0
+SPRINT_CHECK_INTERVAL = 8.0
+SPRINT_APPROACH_CHANCE = 0.22
+SPRINT_APPROACH_COOLDOWN = 45.0
+
 
 class DirectorAI:
     def __init__(self) -> None:
         self.tension_timer = 0.0
         self.cooldown_timer = 0.0
+        self.far_timer = 0.0
+        self.sprint_check_timer = 0.0
+        self.sprint_cooldown = 15.0
 
-    def update(self, monster, player, house, dt: float) -> None:
+    def update(self, monster, player, house, dt: float, real_distance: Optional[float] = None) -> None:
+        self.sprint_cooldown = max(0.0, self.sprint_cooldown - dt)
+
+        if monster.ai_state == "sprint_approach":
+            self.far_timer = 0.0
+            self.tension_timer = 0.0
+            return
+
         if monster.ai_state == "chase":
             self.cooldown_timer = COOLDOWN_AFTER_CHASE
             self.tension_timer = 0.0
+            self.far_timer = 0.0
             return
 
         if self.cooldown_timer > 0.0:
@@ -60,11 +80,49 @@ class DirectorAI:
             # pressure simply waits for them to come out.
             return
 
+        player_room = self._player_room(house)
+        if player_room and monster.current_room_name != player_room:
+            dist = (
+                real_distance
+                if real_distance is not None
+                else house.get_real_distance(
+                    player_room,
+                    player.get_center(),
+                    monster.current_room_name,
+                    monster.get_center(),
+                )
+            )
+            if dist >= FAR_DISTANCE_THRESHOLD:
+                self.far_timer += dt
+            else:
+                self.far_timer = max(0.0, self.far_timer - dt * 2.0)
+        else:
+            self.far_timer = max(0.0, self.far_timer - dt * 2.0)
+
         if monster.ai_state not in CALM_STATES:
             # Stalking, investigating, knocking: the monster's own senses
             # already have something to work with.
             self.tension_timer = 0.0
             return
+
+        # Rare distant sprint-approach roll while wandering peacefully far away
+        if (
+            player_room
+            and monster.current_room_name != player_room
+            and self.far_timer >= FAR_TIME_MIN
+            and self.sprint_cooldown <= 0.0
+        ):
+            self.sprint_check_timer += dt
+            if self.sprint_check_timer >= SPRINT_CHECK_INTERVAL:
+                self.sprint_check_timer = 0.0
+                if random.random() < SPRINT_APPROACH_CHANCE:
+                    route = self._find_passable_room_route(house, monster.current_room_name, player_room)
+                    if route:
+                        monster.change_state("sprint_approach", route=route)
+                        self.far_timer = 0.0
+                        self.tension_timer = 0.0
+                        self.sprint_cooldown = SPRINT_APPROACH_COOLDOWN
+                        return
 
         self.tension_timer += dt
         if self.tension_timer < TENSION_THRESHOLD:
@@ -97,6 +155,51 @@ class DirectorAI:
             py + math.sin(angle) * distance,
             radius=NOISE_RADIUS,
         )
+
+    @staticmethod
+    def _find_passable_room_route(house, start_room_name: str, goal_room_name: str) -> List[str]:
+        """Finds a shortest sequence of passable rooms (unlocked & unbarred) from start to goal."""
+        start_rm = house.rooms.get(start_room_name)
+        goal_rm = house.rooms.get(goal_room_name)
+        if not start_rm or not goal_rm or start_rm is goal_rm:
+            return []
+
+        queue = deque([(start_rm, [])])
+        visited = {start_rm.name}
+
+        while queue:
+            curr_rm, path = queue.popleft()
+            if curr_rm is goal_rm:
+                return path
+
+            for door in getattr(curr_rm, "doors", []):
+                if door.is_exit_door or door.is_locked or door.is_barred or getattr(door, "is_bolted", False):
+                    continue
+                if getattr(door, "planks_remaining", 0) > 0:
+                    continue
+                next_rm = house.rooms.get(door.target_room_name)
+                if not next_rm or next_rm.name in visited:
+                    continue
+
+                reciprocal_blocked = False
+                for rdoor in getattr(next_rm, "doors", []):
+                    if house.rooms.get(rdoor.target_room_name) is curr_rm:
+                        if (
+                            rdoor.is_exit_door
+                            or rdoor.is_locked
+                            or rdoor.is_barred
+                            or getattr(rdoor, "is_bolted", False)
+                            or getattr(rdoor, "planks_remaining", 0) > 0
+                        ):
+                            reciprocal_blocked = True
+                            break
+                if reciprocal_blocked:
+                    continue
+
+                visited.add(next_rm.name)
+                queue.append((next_rm, path + [next_rm.name]))
+
+        return []
 
     @staticmethod
     def _player_room(house) -> Optional[str]:

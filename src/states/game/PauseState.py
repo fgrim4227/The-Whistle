@@ -64,6 +64,7 @@ class PauseState(BaseState):
             t("inst_interact"),
             t("inst_throw"),
             t("inst_objectives"),
+            t("inst_map"),
             t("inst_pause"),
             t("inst_run"),
             t("inst_fullscreen"),
@@ -74,9 +75,9 @@ class PauseState(BaseState):
         ]
 
         for idx, line in enumerate(lines):
-            color = settings.COLOR_GOLD if idx == 10 else settings.COLOR_WHITE
+            color = settings.COLOR_GOLD if line == t("inst_warning") else settings.COLOR_WHITE
             line_surf = settings.FONTS["small"].render(line, True, color)
-            surface.blit(line_surf, (modal_rect.left + 25, modal_rect.top + 36 + idx * 16))
+            surface.blit(line_surf, (modal_rect.left + 25, modal_rect.top + 34 + idx * 15))
 
     def render(self, surface: pygame.Surface) -> None:
         # Translucent overlay over the paused game world

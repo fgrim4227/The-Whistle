@@ -32,6 +32,7 @@ input_handler.InputHandler.set_keyboard_action(input_handler.KEY_f, "flashlight"
 input_handler.InputHandler.set_keyboard_action(input_handler.KEY_q, "throw")
 input_handler.InputHandler.set_keyboard_action(input_handler.KEY_SPACE, "action")
 input_handler.InputHandler.set_keyboard_action(input_handler.KEY_TAB, "objectives")
+input_handler.InputHandler.set_keyboard_action(input_handler.KEY_m, "toggle_map")
 
 # Inventory management
 input_handler.InputHandler.set_keyboard_action(input_handler.KEY_g, "drop")
@@ -83,8 +84,14 @@ PLAYER_SPEED = 69  # px/s
 PLAYER_RUN_SPEED = 110 # px/s
 PLAYER_RUN_VOLUME = 0.2  # Running footsteps volume (0.0 to 1.0)
 PLAYER_HIDDEN_BREATH_VOLUME = 0.25  # Breathing volume while hiding (0.0 to 1.0) - audible but not overpowering
+PLAYER_EXHAUSTED_BREATH_VOLUME = 0.45  # Heavy panting volume when stamina reaches 0
+STAMINA_EXHAUSTION_DURATION = 5.0  # Seconds of exhaustion penalty upon draining stamina to 0
+EXHAUSTED_NOISE_INTERVAL = 1.2  # Seconds between loud panting noise alerts while exhausted
+EXHAUSTED_NOISE_RADIUS = 450.0  # Monster hearing radius for exhausted panting
+EXHAUSTED_DETECTION_BONUS = 100.0  # Extra sight/awareness radius while player is exhausted
 HIDE_RETRY_COOLDOWN = 3.0  # Seconds before hiding is available again after a breath-control failure
 MONSTER_PATROL_SPEED = 80.0  # px/s
+MONSTER_SPRINT_APPROACH_SPEED = 145.0  # px/s during rare distant sprint-approach events
 MONSTER_CHASE_SPEED = 170.0  # px/s
 MONSTER_BERSERK_SPEED = 300  # px/s (+80% speed when enraged)
 
@@ -118,6 +125,9 @@ FONTS = {
     "note_title": pygame.font.SysFont("georgia", 15, bold=True),
     "note_body": pygame.font.SysFont("georgia", 12),
     "dialogue": pygame.font.SysFont("arial", 13, bold=True),
+    "room_banner": pygame.font.SysFont("georgia", 18),
+    "map_title": pygame.font.SysFont("georgia", 15, bold=True),
+    "map_room": pygame.font.SysFont("arial", 10, bold=True),
 }
 
 # Initialize audio system with 16 dedicated mixer channels
@@ -181,6 +191,7 @@ AUDIO_CHANNELS = {
     "bones": pygame.mixer.Channel(12) if pygame.mixer.get_init() else None,
     "player_run": pygame.mixer.Channel(13) if pygame.mixer.get_init() else None,
     "player_hidden_breath": pygame.mixer.Channel(14) if pygame.mixer.get_init() else None,
+    "player_exhausted_breath": pygame.mixer.Channel(15) if pygame.mixer.get_init() else None,
 }
 
 def play_sound(name: str, loops: int = 0, volume: float = 1.0, channel_name: str = None):
